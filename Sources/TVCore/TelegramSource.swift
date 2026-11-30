@@ -293,19 +293,19 @@ public enum TelegramSource {
 
     // MARK: - Public preview parsing
 
-    struct Link: Equatable {
-        let name: String
-        let url: String
+    public struct Link: Equatable {
+        public let name: String
+        public let url: String
     }
 
-    struct Post: Equatable {
-        let id: Int
-        let title: String
-        let text: String
-        let poster: String?
-        let date: String
-        let video: String?
-        let links: [Link]
+    public struct Post: Equatable {
+        public let id: Int
+        public let title: String
+        public let text: String
+        public let poster: String?
+        public let date: String
+        public let video: String?
+        public let links: [Link]
     }
 
     /// Every post a preview or embed page carries, in page order.
@@ -394,4 +394,24 @@ public enum TelegramSource {
 extension Site {
     /// A public Telegram channel, browsed from its public preview.
     public var isTelegram: Bool { key.hasPrefix(TelegramSource.keyPrefix) }
+}
+
+// MARK: - The Telegram section
+
+public extension TelegramSource {
+    /// The channel a Telegram source browses, for the section's chips and filter.
+    static func sourceChannel(_ site: Site) -> String? { channel(of: site) }
+
+    /// One page of a Telegram source's channel preview, newest first, with the oldest post id so the
+    /// Telegram section's feed can page with `before`. The section reads the same pages the source
+    /// browses, so the entry kept with the source (a proxy of t.me) applies here too.
+    static func sectionPage(_ site: Site, before: Int?, http: HTTPClient) async throws -> (posts: [Post], oldest: Int?) {
+        guard let channel = channel(of: site) else {
+            throw TVError.unsupported(L10n.text("This Telegram source names no public channel."))
+        }
+        let html = try await fetch(previewURL(channel: channel, before: before,
+                                              endpoint: TelegramEndpoint.endpoint(of: site)), http: http)
+        let posts = posts(in: html, channel: channel).sorted { $0.id > $1.id }
+        return (posts, posts.last?.id)
+    }
 }
