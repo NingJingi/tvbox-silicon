@@ -10,10 +10,13 @@ import Foundation
 /// copy older than `lifetime` is never served.
 public actor StreamPrecache {
     public static let shared = StreamPrecache()
-    /// The prefix fetched ahead by default: enough for a player to probe the file, read its metadata and start.
-    public static let defaultMegabytes = 4
+    /// The prefix fetched ahead by default, as Senplayer's precache loads: enough for the player to start on
+    /// and keep playing while the rest passes through.
+    public static let defaultMegabytes = 100
     /// The sizes the player's menu offers.
-    public static let sizes = [4, 16, 32, 64]
+    public static let sizes = [50, 100, 200, 500]
+    /// The playback progress where precaching begins, as a percentage of the episode.
+    public static let defaultProgress = 70
     /// The first segments of a playlist copied whole: a few seconds of media each, enough to start on while
     /// the rest plays as it always did.
     static let segmentCount = 3
