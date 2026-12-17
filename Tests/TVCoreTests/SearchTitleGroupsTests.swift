@@ -30,13 +30,20 @@ private func groups(_ hits: [Hit]) -> [SearchTitleGroups.Group<Hit>] {
         Hit(id: "near", name: "射雕英雄传", year: "2018-01-02"),
         Hit(id: "none", name: "射雕英雄传"),
     ])
-    #expect(result.map { $0.items.map(\.id) } == [["old", "none"], ["new", "near"]])
-    #expect(Set(result.map(\.id)).count == 2)
+    #expect(result.map { $0.items.map(\.id) } == [["old"], ["new", "near"], ["none"]])
+    #expect(Set(result.map(\.id)).count == 3)
 }
 
-@Test func aYearlessCopyJoinsTheFirstGroupAndLetsItTakeAYear() {
-    let result = groups([Hit(id: "a", name: "X"), Hit(id: "b", name: "X", year: "2020"), Hit(id: "c", name: "X", year: "2001")])
-    #expect(result.map { $0.items.map(\.id) } == [["a", "b"], ["c"]])
+@Test func yearlessCopiesStayTogetherWhenRemakesArriveLater() {
+    let result = groups([Hit(id: "a", name: "X"), Hit(id: "b", name: "X", year: "2020"),
+                         Hit(id: "c", name: "X", year: "2001"), Hit(id: "d", name: "X")])
+    #expect(result.map { $0.items.map(\.id) } == [["a", "d"], ["b"], ["c"]])
+    #expect(Set(result.map(\.id)).count == 3)
+}
+
+@Test func aYearlessCopyStillJoinsAnUnambiguousWork() {
+    let result = groups([Hit(id: "a", name: "X"), Hit(id: "b", name: "X", year: "2020"), Hit(id: "c", name: "X", year: "2021")])
+    #expect(result.map { $0.items.map(\.id) } == [["a", "b", "c"]])
 }
 
 @Test func settingsStayAlone() {

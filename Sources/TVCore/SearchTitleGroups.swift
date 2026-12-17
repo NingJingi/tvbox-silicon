@@ -46,16 +46,32 @@ public enum SearchTitleGroups {
         }
         var groups: [Group<Item>] = []
         var buckets: [String: [Int]] = [:]
-        for item in items {
+        // A missing year is evidence for neither remake. Look ahead so a fast, undated
+        // source does not acquire an arbitrary year from whichever source answers next.
+        var firstYears: [String: Int] = [:]
+        var ambiguous = Set<String>()
+        let identities = items.map { item -> (String?, Int?) in
+            guard mergeable(item) else { return (nil, nil) }
             let title = name(item)
-            let key = mergeable(item) ? work(title) : nil
+            guard let key = work(title) else { return (nil, nil) }
+            let found = firstYear(year(item)) ?? setOffYear(title)
+            if let found {
+                if let anchor = firstYears[key] {
+                    if abs(anchor - found) > 1 { ambiguous.insert(key) }
+                } else { firstYears[key] = found }
+            }
+            return (key, found)
+        }
+        for (item, identity) in zip(items, identities) {
+            let (key, found) = identity
             guard let key else {
                 groups.append(Group(id: "item:" + id(item), items: [item]))
                 continue
             }
-            let found = firstYear(year(item)) ?? setOffYear(title)
             if let index = buckets[key]?.first(where: { index in
-                guard let have = groups[index].year, let found else { return true }
+                guard let have = groups[index].year, let found else {
+                    return !ambiguous.contains(key) || groups[index].year == found
+                }
                 return abs(have - found) <= 1
             }) {
                 groups[index].items.append(item)
