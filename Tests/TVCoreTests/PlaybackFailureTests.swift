@@ -116,6 +116,21 @@ struct PlaybackFailureTests {
         #expect(alternates.map(\.id) == ["b"])
     }
 
+    @Test func automaticRecoverySkipsIncompleteLinesWithoutSpendingTheBudget() {
+        let current = context(flag: "A", name: "第2集", id: "a")
+        let wrong = Episode(id: "b", name: "第3集", address: "u2", flag: "B")
+        let empty = Episode(id: "c", name: "第2集", address: "  ", flag: "C")
+        let match = Episode(id: "d", name: "第02集", address: "u4", flag: "D")
+        var fallback = PlaybackLineFallback()
+        let skipped = fallback.nextAutomatic(for: current, candidates: [wrong, empty])
+        #expect(skipped == nil)
+        #expect(fallback.automaticSwitches == 0)
+        let picked = fallback.nextAutomatic(for: current, candidates: [wrong, empty, match])
+        #expect(picked?.id == "d")
+        #expect(fallback.automaticSwitches == 1)
+        #expect(fallback.nextManual(for: current, candidates: [wrong])?.id == "b")
+    }
+
     @Test func boundsAutomaticLineSwitchingAndSkipsDisallowedLines() {
         let candidates = [
             Episode(id: "b1", name: "第1集", address: "u2", flag: "BaiduQR"),

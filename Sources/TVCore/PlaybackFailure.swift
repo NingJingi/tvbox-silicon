@@ -253,7 +253,17 @@ public struct PlaybackLineFallback: Sendable {
                                        allowed: (Episode) -> Bool = { _ in true }) -> Episode? {
         track(context)
         guard automaticSwitches < Self.limit else { pendingSwitch = nil; return nil }
-        guard let next = candidates.first(where: { !triedFlags.contains($0.flag) && allowed($0) }) else {
+        // Single-entry lines can be films with unrelated labels, but also incomplete series.
+        // Never carry the resume position across a known episode mismatch.
+        let current = CatalogDanmakuMatcher.episodeNumber(context.episodeName)
+        guard let next = candidates.first(where: { candidate in
+            guard !triedFlags.contains(candidate.flag),
+                  !candidate.address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+            if let current, let other = CatalogDanmakuMatcher.episodeNumber(candidate.name), current != other {
+                return false
+            }
+            return allowed(candidate)
+        }) else {
             pendingSwitch = nil
             return nil
         }
