@@ -74,6 +74,15 @@ import Observation
         return record.lastSuccess == nil ? .unknown : .healthy
     }
 
+    /// Snapshot the group before checks update its health. Cloud Files has no source probe.
+    public func checkTargets(_ sites: [Site], origin: URL, matching filter: Status?, now: Date = Date()) -> [Site] {
+        sites.filter { site in
+            guard !site.isCloudFiles else { return false }
+            guard let filter else { return true }
+            return status(site, origin: origin, now: now) == filter
+        }
+    }
+
     /// Whether search leaves this source out for now. A retry of the unavailable sources still asks it.
     public func paused(_ site: Site, origin: URL, now: Date = Date()) -> Bool {
         pausedUntil(site, origin: origin, now: now) != nil

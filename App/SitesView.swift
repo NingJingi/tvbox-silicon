@@ -1248,13 +1248,17 @@ struct SourceHealthSummary: View {
             .accessibilityHint(L10n.text("Stop"))
             .accessibilityIdentifier("sources.checkAll")
         } else {
-            Button { store.checkSources(sites) } label: {
-                Label(L10n.text("Check All"), systemImage: "stethoscope").font(.footnote.weight(.semibold))
+            let targets = store.subscription.map {
+                SourceHealth.shared.checkTargets(sites, origin: $0.origin, matching: filter)
+            } ?? []
+            let title = filter == nil ? L10n.text("Check All") : "\(L10n.text("Check")) (\(targets.count))"
+            Button { store.checkSources(targets) } label: {
+                Label(title, systemImage: "stethoscope").font(.footnote.weight(.semibold))
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
             .controlSize(.small)
-            .disabled(sites.isEmpty)
+            .disabled(targets.isEmpty)
             .accessibilityIdentifier("sources.checkAll")
         }
     }

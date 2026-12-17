@@ -8,6 +8,19 @@ private func source(_ key: String, _ name: String) -> Site {
 }
 private struct Failure: Error {}
 
+@MainActor @Test func healthCheckTargetsKeepGroupOrderAndSnapshotTheSelection() {
+    let health = SourceHealth(file: nil), now = Date()
+    let a = source("a", "A"), b = source("b", "B"), c = source("c", "C")
+    let group = [c, b, a]
+    for site in [a, c] { health.record(site, origin: origin, seconds: 1, error: Failure(), now: now) }
+    let targets = health.checkTargets(group, origin: origin, matching: .unstable, now: now)
+    health.record(c, origin: origin, seconds: 1, error: nil, now: now)
+    #expect(targets.map(\.id) == [c.id, a.id])
+    #expect(health.checkTargets(group, origin: origin, matching: .unknown, now: now).map(\.id) == [b.id])
+    #expect(health.checkTargets(group, origin: origin, matching: nil, now: now).map(\.id) == group.map(\.id))
+    #expect(health.checkTargets(group, origin: origin, matching: .failing, now: now).isEmpty)
+}
+
 @MainActor @Test func repeatedFailuresStartADoublingCooldown() {
     let health = SourceHealth(file: nil), site = source("a", "A"), now = Date()
     #expect(health.status(site, origin: origin, now: now) == .unknown)
